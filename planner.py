@@ -209,13 +209,18 @@ def cost_for(items):
 
 
 def build_shopping_item(catalogue_item, required_grams):
-    """Build a pack-cost line with explicit static-price provenance."""
+    """Build a pack-cost line with price provenance and whole-pack surplus."""
     packs = ceil(required_grams / catalogue_item['unit_g'])
+    required_display_grams = round(required_grams)
+    purchased_grams = packs * catalogue_item['unit_g']
+    surplus_grams = max(0, purchased_grams - required_display_grams)
     return {
         'food': catalogue_item['name'],
-        'required_g': round(required_grams),
+        'required_g': required_display_grams,
         'pack_g': catalogue_item['unit_g'],
         'packs': packs,
+        'purchased_g': purchased_grams,
+        'surplus_g': surplus_grams,
         'price_per_pack': catalogue_item['price'],
         'estimated_cost': round(packs * catalogue_item['price'], 2),
         'price_status': 'planning_estimate',
