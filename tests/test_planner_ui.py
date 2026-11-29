@@ -170,6 +170,12 @@ class PlannerUiTests(unittest.TestCase):
         self.assertIn('retailer price and availability unverified', self.html)
         self.assertIn('item.retailer_prices_verified===true?"Yes":"No"', self.html)
 
+    def test_shopping_list_exposes_pack_purchase_and_estimated_surplus(self):
+        self.assertIn('"Total purchased (g)"', self.html)
+        self.assertIn('"Estimated leftover (g)"', self.html)
+        self.assertIn("item.purchased_g,item.surplus_g", self.html)
+        self.assertIn("estimated leftover '+Number(x.surplus_g||0)+' g", self.html)
+
     def test_planner_compares_and_warns_on_all_available_daily_nutrition_targets(self):
         self.assertIn('macro_targets:useCalculated?{carbs:targets.carbs,fat:targets.fat,fibre:targets.fibre}:undefined', self.html)
         self.assertIn("apply_additional_macro_targets", self.server)
