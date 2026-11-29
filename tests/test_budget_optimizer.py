@@ -16,6 +16,8 @@ class BudgetOptimizerTests(unittest.TestCase):
             self.assertEqual(item["price_source"], "static_catalogue")
             self.assertIs(item["retailer_prices_verified"], False)
             self.assertIsNone(item["price_checked_at"])
+            self.assertEqual(item["purchased_g"], item["pack_g"] * item["packs"])
+            self.assertEqual(item["surplus_g"], item["purchased_g"] - item["required_g"])
 
     def test_whey_to_pea_swap_reduces_pack_cost_and_preserves_macros(self):
         for meals_per_day in (3, 4, 5):
