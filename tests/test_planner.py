@@ -27,6 +27,18 @@ class ShoppingPriceProvenanceTests(unittest.TestCase):
                 self.assertIsNone(item["price_checked_at"])
                 self.assertEqual(item["stores"], ["Checkers", "Pick n Pay", "Woolworths"])
 
+    def test_shopping_lines_report_whole_pack_purchase_and_expected_surplus(self):
+        plan = plan_for(2400, 180, 400, days=7)
+
+        for item in plan["shopping"]:
+            with self.subTest(food=item["food"]):
+                self.assertEqual(item["purchased_g"], item["pack_g"] * item["packs"])
+                self.assertGreaterEqual(item["surplus_g"], 0)
+                self.assertEqual(
+                    item["surplus_g"],
+                    item["purchased_g"] - item["required_g"],
+                )
+
     def test_ingredient_exclusion_rebuild_keeps_price_provenance(self):
         plan = apply_ingredient_exclusions(
             plan_for(2400, 180, 400, days=7), ["peanut"]
@@ -36,6 +48,8 @@ class ShoppingPriceProvenanceTests(unittest.TestCase):
             self.assertEqual(item["price_status"], "planning_estimate")
             self.assertIs(item["retailer_prices_verified"], False)
             self.assertIsNone(item["price_checked_at"])
+            self.assertEqual(item["purchased_g"], item["pack_g"] * item["packs"])
+            self.assertEqual(item["surplus_g"], item["purchased_g"] - item["required_g"])
 
 
 class PlannerApiPayloadValidationTests(unittest.TestCase):
