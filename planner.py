@@ -70,6 +70,69 @@ def _validated_number(value, label, minimum=None, strict_minimum=False):
             raise ValueError(f'{label} must be {qualifier} {minimum}.')
     return number
 
+
+def validate_catalogue(catalogue=None):
+    """Validate catalogue data before it can affect nutrition or shopping totals."""
+    entries = CATALOG if catalogue is None else catalogue
+    if not isinstance(entries, (list, tuple)) or not entries:
+        raise ValueError('Food catalogue must be a non-empty list.')
+
+    seen_ids = set()
+    seen_names = set()
+    numeric_fields = (
+        ('unit_g', 'pack size', True),
+        ('price', 'pack price', False),
+        ('kcal', 'calories per 100 g', False),
+        ('protein', 'protein per 100 g', False),
+        ('carbs', 'carbohydrates per 100 g', False),
+        ('fat', 'fat per 100 g', False),
+        ('fibre', 'fibre per 100 g', False),
+    )
+
+    for index, item in enumerate(entries, start=1):
+        label = f'Catalogue item {index}'
+        if not isinstance(item, dict):
+            raise ValueError(f'{label} must be an object.')
+
+        for field, description, seen in (
+            ('id', 'identifier', seen_ids),
+            ('name', 'name', seen_names),
+        ):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f'{label} {description} is required.')
+            normalized = value.strip().casefold()
+            if normalized in seen:
+                raise ValueError(f'{label} has a duplicate {description}.')
+            seen.add(normalized)
+
+        for field, description, strict_minimum in numeric_fields:
+            number = _validated_number(
+                item.get(field),
+                f'{label} {description}',
+                0,
+                strict_minimum=strict_minimum,
+            )
+            if field == 'unit_g' and not number.is_integer():
+                raise ValueError(f'{label} pack size must be a whole number of grams.')
+
+        stores = item.get('stores', [])
+        if not isinstance(stores, list) or any(
+            not isinstance(store, str) or not store.strip()
+            for store in stores
+        ):
+            raise ValueError(f'{label} stores must be a list of retailer names.')
+        normalized_stores = [store.strip().casefold() for store in stores]
+        if len(normalized_stores) != len(set(normalized_stores)):
+            raise ValueError(f'{label} contains duplicate retailer names.')
+
+    return True
+
+
+# Fail fast if a future catalogue edit contains ambiguous or unsafe pricing data.
+validate_catalogue()
+
+
 def _validated_days(value):
     if isinstance(value, bool):
         raise ValueError('Days must be a whole number between 1 and 14.')
@@ -209,20 +272,28 @@ def cost_for(items):
 
 
 def build_shopping_item(catalogue_item, required_grams):
-    """Build a pack-cost line with price provenance and whole-pack surplus."""
-    packs = ceil(required_grams / catalogue_item['unit_g'])
+    """Build a validated pack-cost line with price provenance and surplus."""
+    validate_catalogue([catalogue_item])
+    required_grams = _validated_number(required_grams, 'Required food quantity', 0)
+    pack_size = int(_validated_number(
+        catalogue_item['unit_g'], 'Pack size', 0, strict_minimum=True
+    ))
+    pack_price = _validated_number(catalogue_item['price'], 'Pack price', 0)
+    pack_price = int(pack_price) if pack_price.is_integer() else pack_price
+
+    packs = ceil(required_grams / pack_size)
     required_display_grams = round(required_grams)
-    purchased_grams = packs * catalogue_item['unit_g']
+    purchased_grams = packs * pack_size
     surplus_grams = max(0, purchased_grams - required_display_grams)
     return {
         'food': catalogue_item['name'],
         'required_g': required_display_grams,
-        'pack_g': catalogue_item['unit_g'],
+        'pack_g': pack_size,
         'packs': packs,
         'purchased_g': purchased_grams,
         'surplus_g': surplus_grams,
-        'price_per_pack': catalogue_item['price'],
-        'estimated_cost': round(packs * catalogue_item['price'], 2),
+        'price_per_pack': pack_price,
+        'estimated_cost': round(packs * pack_price, 2),
         'price_status': 'planning_estimate',
         'price_source': 'static_catalogue',
         'price_verified': False,
