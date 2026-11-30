@@ -1,14 +1,84 @@
 import unittest
+from copy import deepcopy
 
 from planner import (
+    CATALOG,
     apply_additional_macro_targets,
+    build_shopping_item,
     apply_ingredient_exclusions,
     calculate_targets,
     plan_for,
+    validate_catalogue,
     validate_macro_target_payload,
     validate_plan_request_payload,
 )
 
+
+
+class CatalogueDataQualityTests(unittest.TestCase):
+    def test_existing_catalogue_passes_validation(self):
+        self.assertTrue(validate_catalogue())
+
+    def test_catalogue_rejects_duplicate_ids_and_names(self):
+        duplicate_id = deepcopy(CATALOG)
+        duplicate_id[1]['id'] = duplicate_id[0]['id']
+        with self.assertRaisesRegex(ValueError, 'duplicate identifier'):
+            validate_catalogue(duplicate_id)
+
+        duplicate_name = deepcopy(CATALOG)
+        duplicate_name[1]['name'] = duplicate_name[0]['name']
+        with self.assertRaisesRegex(ValueError, 'duplicate name'):
+            validate_catalogue(duplicate_name)
+
+    def test_catalogue_rejects_invalid_pack_sizes_prices_and_nutrition(self):
+        invalid_fields = (
+            ('unit_g', 0),
+            ('unit_g', -1),
+            ('unit_g', 1.5),
+            ('unit_g', True),
+            ('price', -1),
+            ('price', float('inf')),
+            ('price', True),
+            ('kcal', -1),
+            ('protein', float('nan')),
+            ('carbs', -0.1),
+            ('fat', float('inf')),
+            ('fibre', True),
+        )
+        for field, value in invalid_fields:
+            with self.subTest(field=field, value=value):
+                catalogue = deepcopy(CATALOG)
+                catalogue[0][field] = value
+                with self.assertRaises(ValueError):
+                    validate_catalogue(catalogue)
+
+    def test_catalogue_rejects_malformed_or_duplicate_store_names(self):
+        for stores in ('Checkers', ['Checkers', ''], ['Checkers', 'checkers']):
+            with self.subTest(stores=stores):
+                catalogue = deepcopy(CATALOG)
+                catalogue[0]['stores'] = stores
+                with self.assertRaises(ValueError):
+                    validate_catalogue(catalogue)
+
+    def test_shopping_builder_rejects_invalid_required_quantities(self):
+        for required in (-1, float('inf'), float('nan'), True, 'unknown'):
+            with self.subTest(required=required):
+                with self.assertRaisesRegex(ValueError, 'Required food quantity'):
+                    build_shopping_item(CATALOG[0], required)
+
+    def test_shopping_builder_rejects_invalid_pack_size_and_price(self):
+        invalid_items = []
+        invalid_pack = deepcopy(CATALOG[0])
+        invalid_pack['unit_g'] = 0
+        invalid_items.append(invalid_pack)
+        invalid_price = deepcopy(CATALOG[0])
+        invalid_price['price'] = -5
+        invalid_items.append(invalid_price)
+
+        for item in invalid_items:
+            with self.subTest(item=item):
+                with self.assertRaises(ValueError):
+                    build_shopping_item(item, 250)
 
 
 class ShoppingPriceProvenanceTests(unittest.TestCase):
