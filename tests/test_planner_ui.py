@@ -174,6 +174,7 @@ class PlannerUiTests(unittest.TestCase):
         self.assertIn('"Total purchased (g)"', self.html)
         self.assertIn('"Estimated leftover (g)"', self.html)
         self.assertIn("item.purchased_g,item.surplus_g", self.html)
+        self.assertIn("purchased_g:item.purchased_g,surplus_g:item.surplus_g", self.html)
         self.assertIn("estimated leftover '+Number(x.surplus_g||0)+' g", self.html)
 
     def test_planner_compares_and_warns_on_all_available_daily_nutrition_targets(self):
