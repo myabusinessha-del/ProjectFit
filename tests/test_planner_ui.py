@@ -177,6 +177,12 @@ class PlannerUiTests(unittest.TestCase):
         self.assertIn("purchased_g:item.purchased_g,surplus_g:item.surplus_g", self.html)
         self.assertIn("estimated leftover '+Number(x.surplus_g||0)+' g", self.html)
 
+    def test_shopping_list_displays_and_exports_estimated_unit_price(self):
+        self.assertIn('"Estimated price per 100 g (ZAR)"', self.html)
+        self.assertIn('estimated_price_per_100g:item.estimated_price_per_100g', self.html)
+        self.assertIn('moneyCell(item.estimated_price_per_100g)', self.html)
+        self.assertIn('estimated R\'+Number(x.estimated_price_per_100g||0).toFixed(2)+\' per 100 g', self.html)
+
     def test_planner_compares_and_warns_on_all_available_daily_nutrition_targets(self):
         self.assertIn('macro_targets:useCalculated?{carbs:targets.carbs,fat:targets.fat,fibre:targets.fibre}:undefined', self.html)
         self.assertIn("apply_additional_macro_targets", self.server)
