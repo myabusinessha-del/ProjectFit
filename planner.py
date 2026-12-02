@@ -294,6 +294,7 @@ def build_shopping_item(catalogue_item, required_grams):
         'surplus_g': surplus_grams,
         'price_per_pack': pack_price,
         'estimated_cost': round(packs * pack_price, 2),
+        'estimated_price_per_100g': round(pack_price / pack_size * 100, 2),
         'price_status': 'planning_estimate',
         'price_source': 'static_catalogue',
         'price_verified': False,

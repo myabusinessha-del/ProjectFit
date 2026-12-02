@@ -109,6 +109,19 @@ class ShoppingPriceProvenanceTests(unittest.TestCase):
                     item["purchased_g"] - item["required_g"],
                 )
 
+    def test_shopping_lines_include_estimated_price_per_100g(self):
+        oats_line = build_shopping_item(CATALOG[0], 250)
+        chicken_line = build_shopping_item(CATALOG[2], 250)
+
+        self.assertEqual(oats_line['estimated_price_per_100g'], 4.5)
+        self.assertEqual(chicken_line['estimated_price_per_100g'], 10.0)
+
+        plan = plan_for(2400, 180, 400, days=7)
+        for item in plan['shopping']:
+            with self.subTest(food=item['food']):
+                expected = round(item['price_per_pack'] / item['pack_g'] * 100, 2)
+                self.assertEqual(item['estimated_price_per_100g'], expected)
+
     def test_ingredient_exclusion_rebuild_keeps_price_provenance(self):
         plan = apply_ingredient_exclusions(
             plan_for(2400, 180, 400, days=7), ["peanut"]
