@@ -46,8 +46,11 @@ def optimize_budget_plan(plan):
             catalogue_item = CATALOG_BY_NAME.get(item.get('food'))
             if catalogue_item is None:
                 return _unchanged(plan, 'An ingredient is not in the current food catalogue.')
+            raw_grams = item.get('grams')
+            if isinstance(raw_grams, bool):
+                return _unchanged(plan, 'An ingredient quantity is invalid.')
             try:
-                grams = float(item.get('grams'))
+                grams = float(raw_grams)
             except (TypeError, ValueError):
                 return _unchanged(plan, 'An ingredient quantity is invalid.')
             if not isfinite(grams) or grams < 0:
