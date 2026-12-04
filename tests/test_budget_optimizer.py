@@ -1,4 +1,5 @@
 import unittest
+from copy import deepcopy
 
 from budget_optimizer import optimize_budget_plan
 from planner import apply_additional_macro_targets, calc_food, plan_for
