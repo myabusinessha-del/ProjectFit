@@ -1,4 +1,5 @@
 import unittest
+from copy import deepcopy
 
 from budget_optimizer import optimize_budget_plan
 from planner import apply_additional_macro_targets, calc_food, plan_for
@@ -149,6 +150,21 @@ class BudgetOptimizerTests(unittest.TestCase):
                     comparison["difference"],
                     round(actual - comparison["target"], 1),
                 )
+
+
+    def test_optimizer_fails_closed_for_boolean_ingredient_quantity(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        malformed = deepcopy(original)
+        malformed["daily"][0]["items"][0]["grams"] = True
+
+        optimized = optimize_budget_plan(malformed)
+
+        self.assertFalse(optimized["budget_optimization"]["applied"])
+        self.assertEqual(
+            optimized["budget_optimization"]["reason"],
+            "An ingredient quantity is invalid.",
+        )
+        self.assertEqual(optimized["daily"], malformed["daily"])
 
 
 if __name__ == "__main__":
