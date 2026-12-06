@@ -24,7 +24,8 @@ def optimize_budget_plan(plan):
     if not isinstance(plan, dict):
         raise ValueError('A generated meal plan is required.')
 
-    if plan.get('budget_optimization', {}).get('applied'):
+    optimization_status = plan.get('budget_optimization')
+    if isinstance(optimization_status, dict) and optimization_status.get('applied'):
         return deepcopy(plan)
 
     daily = plan.get('daily')
