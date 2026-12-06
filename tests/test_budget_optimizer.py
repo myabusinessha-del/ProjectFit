@@ -167,5 +167,20 @@ class BudgetOptimizerTests(unittest.TestCase):
         self.assertEqual(optimized["daily"], malformed["daily"])
 
 
+    def test_optimizer_fails_closed_for_malformed_optimization_metadata(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+
+        for metadata in (None, "invalid", 42, []):
+            with self.subTest(metadata=metadata):
+                malformed = deepcopy(original)
+                malformed["budget_optimization"] = metadata
+
+                optimized = optimize_budget_plan(malformed)
+
+                self.assertTrue(optimized["budget_optimization"]["applied"])
+                self.assertLess(optimized["estimated_total"], original["estimated_total"])
+                self.assertNotIn("budget_optimization", original)
+
+
 if __name__ == "__main__":
     unittest.main()
