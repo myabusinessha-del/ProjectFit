@@ -177,8 +177,14 @@ class BudgetOptimizerTests(unittest.TestCase):
 
                 optimized = optimize_budget_plan(malformed)
 
-                self.assertTrue(optimized["budget_optimization"]["applied"])
-                self.assertLess(optimized["estimated_total"], original["estimated_total"])
+                self.assertFalse(optimized["budget_optimization"]["applied"])
+                self.assertEqual(
+                    optimized["budget_optimization"]["reason"],
+                    "Budget optimization metadata is invalid.",
+                )
+                self.assertEqual(optimized["daily"], original["daily"])
+                self.assertEqual(optimized["estimated_total"], original["estimated_total"])
+                self.assertEqual(malformed["budget_optimization"], metadata)
                 self.assertNotIn("budget_optimization", original)
 
 
