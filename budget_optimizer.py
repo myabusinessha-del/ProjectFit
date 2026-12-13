@@ -99,6 +99,50 @@ def optimize_budget_plan(plan):
     if not isinstance(original_totals, dict):
         return _unchanged(plan, 'Original daily nutrition totals are unavailable.')
 
+    # Reject booleans explicitly: bool is a subclass of int in Python.
+    targets = plan.get('targets')
+    if isinstance(targets, dict):
+        for key in MACRO_KEYS:
+            if key not in targets:
+                continue
+            target_value = targets[key]
+            if isinstance(target_value, bool):
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            try:
+                target_number = float(target_value)
+            except (TypeError, ValueError):
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            if not isfinite(target_number) or target_number < 0:
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            if key in original_totals:
+                actual_value = original_totals[key]
+                if isinstance(actual_value, bool):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+                try:
+                    actual_number = float(actual_value)
+                except (TypeError, ValueError):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+                if not isfinite(actual_number):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+
     new_totals = {
         key: sum(float(meal.get(key, 0) or 0) for meal in rebuilt)
         for key in MACRO_KEYS
