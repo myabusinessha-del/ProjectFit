@@ -167,6 +167,22 @@ class BudgetOptimizerTests(unittest.TestCase):
         self.assertEqual(optimized["daily"], malformed["daily"])
 
 
+    def test_optimizer_fails_closed_for_boolean_macro_targets_and_totals(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+
+        for location in ("targets", "daily_totals"):
+            for key in ("carbs", "fat", "fibre"):
+                with self.subTest(location=location, nutrient=key):
+                    malformed = deepcopy(original)
+                    malformed[location][key] = True
+
+                    optimized = optimize_budget_plan(malformed)
+
+                    self.assertFalse(optimized["budget_optimization"]["applied"])
+                    self.assertIn("invalid", optimized["budget_optimization"]["reason"])
+                    self.assertEqual(optimized["daily"], malformed["daily"])
+                    self.assertEqual(optimized["estimated_total"], malformed["estimated_total"])
+
     def test_optimizer_fails_closed_for_malformed_optimization_metadata(self):
         original = plan_for(2400, 180, 400, days=7, use_whey=True)
 

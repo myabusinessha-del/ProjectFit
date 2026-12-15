@@ -99,6 +99,65 @@ def optimize_budget_plan(plan):
     if not isinstance(original_totals, dict):
         return _unchanged(plan, 'Original daily nutrition totals are unavailable.')
 
+    # Validate every supplied daily macro total, even when no matching
+    # optional target was provided. bool is a subclass of int in Python.
+    for key in MACRO_KEYS:
+        if key not in original_totals:
+            return _unchanged(plan, f'Original {key} nutrition total is unavailable.')
+        raw_total = original_totals[key]
+        if isinstance(raw_total, bool):
+            return _unchanged(plan, f'The original {key} nutrition total is invalid.')
+        try:
+            numeric_total = float(raw_total)
+        except (TypeError, ValueError):
+            return _unchanged(plan, f'The original {key} nutrition total is invalid.')
+        if not isfinite(numeric_total) or numeric_total < 0:
+            return _unchanged(plan, f'The original {key} nutrition total is invalid.')
+
+    # Reject booleans explicitly: bool is a subclass of int in Python.
+    targets = plan.get('targets')
+    if isinstance(targets, dict):
+        for key in MACRO_KEYS:
+            if key not in targets:
+                continue
+            target_value = targets[key]
+            if isinstance(target_value, bool):
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            try:
+                target_number = float(target_value)
+            except (TypeError, ValueError):
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            if not isfinite(target_number) or target_number < 0:
+                return _unchanged(
+                    plan,
+                    f'The {key} target or original nutrition total is invalid.',
+                )
+            if key in original_totals:
+                actual_value = original_totals[key]
+                if isinstance(actual_value, bool):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+                try:
+                    actual_number = float(actual_value)
+                except (TypeError, ValueError):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+                if not isfinite(actual_number):
+                    return _unchanged(
+                        plan,
+                        f'The {key} target or original nutrition total is invalid.',
+                    )
+
     new_totals = {
         key: sum(float(meal.get(key, 0) or 0) for meal in rebuilt)
         for key in MACRO_KEYS
