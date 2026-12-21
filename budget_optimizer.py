@@ -31,6 +31,21 @@ def optimize_budget_plan(plan):
         if optimization_status.get('applied'):
             return deepcopy(plan)
 
+    # Validate optional budget and target inputs before rebuilding any meals.
+    if 'budget_for_plan' in plan:
+        raw_budget = plan['budget_for_plan']
+        if isinstance(raw_budget, bool):
+            return _unchanged(plan, 'The plan budget is invalid.')
+        try:
+            numeric_budget = float(raw_budget)
+        except (TypeError, ValueError):
+            return _unchanged(plan, 'The plan budget is invalid.')
+        if not isfinite(numeric_budget) or numeric_budget < 0:
+            return _unchanged(plan, 'The plan budget is invalid.')
+
+    if 'targets' in plan and not isinstance(plan['targets'], dict):
+        return _unchanged(plan, 'Nutrition targets are invalid.')
+
     daily = plan.get('daily')
     if not isinstance(daily, list) or not daily:
         return _unchanged(plan, 'Daily meal details are unavailable.')
