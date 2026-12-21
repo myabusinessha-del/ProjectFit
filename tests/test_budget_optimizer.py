@@ -204,5 +204,28 @@ class BudgetOptimizerTests(unittest.TestCase):
                 self.assertNotIn("budget_optimization", original)
 
 
+    def test_optimizer_fails_closed_for_invalid_budget_values(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        for value in (True, float('nan'), float('inf'), -1, 'not-a-budget'):
+            with self.subTest(budget=value):
+                malformed = deepcopy(original)
+                malformed['budget_for_plan'] = value
+                optimized = optimize_budget_plan(malformed)
+                self.assertFalse(optimized['budget_optimization']['applied'])
+                self.assertEqual(optimized['daily'], malformed['daily'])
+                self.assertEqual(optimized['estimated_total'], malformed['estimated_total'])
+
+    def test_optimizer_fails_closed_for_malformed_target_containers(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        for value in ('invalid', [], 42, None):
+            with self.subTest(targets=value):
+                malformed = deepcopy(original)
+                malformed['targets'] = value
+                optimized = optimize_budget_plan(malformed)
+                self.assertFalse(optimized['budget_optimization']['applied'])
+                self.assertEqual(optimized['daily'], malformed['daily'])
+                self.assertEqual(optimized['estimated_total'], malformed['estimated_total'])
+
+
 if __name__ == "__main__":
     unittest.main()
