@@ -177,10 +177,14 @@ def optimize_budget_plan(plan):
         key: sum(float(meal.get(key, 0) or 0) for meal in rebuilt)
         for key in MACRO_KEYS
     }
+    raw_original_cost = plan.get('estimated_total')
+    if isinstance(raw_original_cost, bool):
+        return _unchanged(plan, 'Original plan totals or duration are invalid.')
+
     try:
         original_calories = float(original_totals['calories'])
         original_protein = float(original_totals['protein'])
-        original_cost = float(plan['estimated_total'])
+        original_cost = float(raw_original_cost)
         days_value = plan['days']
         if isinstance(days_value, bool):
             raise ValueError
