@@ -227,5 +227,21 @@ class BudgetOptimizerTests(unittest.TestCase):
                 self.assertEqual(optimized['estimated_total'], malformed['estimated_total'])
 
 
+    def test_optimizer_fails_closed_for_boolean_original_estimated_total(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        malformed = deepcopy(original)
+        malformed["estimated_total"] = True
+
+        optimized = optimize_budget_plan(malformed)
+
+        self.assertFalse(optimized["budget_optimization"]["applied"])
+        self.assertEqual(
+            optimized["budget_optimization"]["reason"],
+            "Original plan totals or duration are invalid.",
+        )
+        self.assertEqual(optimized["daily"], malformed["daily"])
+        self.assertIs(optimized["estimated_total"], True)
+
+
 if __name__ == "__main__":
     unittest.main()
