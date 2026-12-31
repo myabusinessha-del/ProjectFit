@@ -243,5 +243,34 @@ class BudgetOptimizerTests(unittest.TestCase):
         self.assertIs(optimized["estimated_total"], True)
 
 
+    def test_optimizer_fails_closed_for_numeric_values_that_overflow_float_conversion(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        huge_integer = 10 ** 10000
+        cases = (
+            ("budget_for_plan", None, huge_integer),
+            ("daily_item_grams", None, huge_integer),
+            ("daily_totals", "protein", huge_integer),
+            ("targets", "carbs", huge_integer),
+            ("estimated_total", None, huge_integer),
+            ("days", None, huge_integer),
+        )
+
+        for location, key, value in cases:
+            with self.subTest(location=location, key=key):
+                malformed = deepcopy(original)
+                if location == "daily_item_grams":
+                    malformed["daily"][0]["items"][0]["grams"] = value
+                elif key is not None:
+                    malformed[location][key] = value
+                else:
+                    malformed[location] = value
+
+                optimized = optimize_budget_plan(malformed)
+
+                self.assertFalse(optimized["budget_optimization"]["applied"])
+                self.assertEqual(optimized["daily"], malformed["daily"])
+                self.assertEqual(optimized["estimated_total"], malformed["estimated_total"])
+
+
 if __name__ == "__main__":
     unittest.main()
