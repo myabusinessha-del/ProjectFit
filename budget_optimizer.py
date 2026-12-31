@@ -38,7 +38,7 @@ def optimize_budget_plan(plan):
             return _unchanged(plan, 'The plan budget is invalid.')
         try:
             numeric_budget = float(raw_budget)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return _unchanged(plan, 'The plan budget is invalid.')
         if not isfinite(numeric_budget) or numeric_budget < 0:
             return _unchanged(plan, 'The plan budget is invalid.')
@@ -70,7 +70,7 @@ def optimize_budget_plan(plan):
                 return _unchanged(plan, 'An ingredient quantity is invalid.')
             try:
                 grams = float(raw_grams)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return _unchanged(plan, 'An ingredient quantity is invalid.')
             if not isfinite(grams) or grams < 0:
                 return _unchanged(plan, 'An ingredient quantity is invalid.')
@@ -124,7 +124,7 @@ def optimize_budget_plan(plan):
             return _unchanged(plan, f'The original {key} nutrition total is invalid.')
         try:
             numeric_total = float(raw_total)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return _unchanged(plan, f'The original {key} nutrition total is invalid.')
         if not isfinite(numeric_total) or numeric_total < 0:
             return _unchanged(plan, f'The original {key} nutrition total is invalid.')
@@ -143,7 +143,7 @@ def optimize_budget_plan(plan):
                 )
             try:
                 target_number = float(target_value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return _unchanged(
                     plan,
                     f'The {key} target or original nutrition total is invalid.',
@@ -162,7 +162,7 @@ def optimize_budget_plan(plan):
                     )
                 try:
                     actual_number = float(actual_value)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):
                     return _unchanged(
                         plan,
                         f'The {key} target or original nutrition total is invalid.',
@@ -189,7 +189,7 @@ def optimize_budget_plan(plan):
         if isinstance(days_value, bool):
             raise ValueError
         days_number = float(days_value)
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return _unchanged(plan, 'Original plan totals or duration are unavailable.')
 
     if (
@@ -217,7 +217,7 @@ def optimize_budget_plan(plan):
             try:
                 target = float(targets[key])
                 original_actual = float(original_totals[key])
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError, OverflowError):
                 return _unchanged(
                     plan,
                     f'The original {key} target or nutrition total is unavailable.',
@@ -270,7 +270,7 @@ def optimize_budget_plan(plan):
             result['budget_status'] = (
                 'WITHIN BUDGET' if optimized_cost <= budget_limit else 'OVER BUDGET'
             )
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         pass
 
     targets = plan.get('targets')
@@ -282,7 +282,7 @@ def optimize_budget_plan(plan):
                 continue
             try:
                 target = float(targets[key])
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             if not isfinite(target) or target < 0:
                 continue
