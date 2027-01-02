@@ -272,5 +272,21 @@ class BudgetOptimizerTests(unittest.TestCase):
                 self.assertEqual(optimized["estimated_total"], malformed["estimated_total"])
 
 
+    def test_optimizer_fails_closed_when_rebuilt_meal_macros_are_non_finite(self):
+        original = plan_for(2400, 180, 400, days=7, use_whey=True)
+        malformed = deepcopy(original)
+        malformed["daily"][0]["items"][0]["grams"] = 1e308
+
+        optimized = optimize_budget_plan(malformed)
+
+        self.assertFalse(optimized["budget_optimization"]["applied"])
+        self.assertEqual(
+            optimized["budget_optimization"]["reason"],
+            "Calculated meal nutrition is invalid.",
+        )
+        self.assertEqual(optimized["daily"], malformed["daily"])
+        self.assertEqual(optimized["estimated_total"], malformed["estimated_total"])
+
+
 if __name__ == "__main__":
     unittest.main()
