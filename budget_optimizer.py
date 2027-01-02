@@ -96,7 +96,22 @@ def optimize_budget_plan(plan):
                 pairs.append((catalogue_item['id'], grams))
                 displayed_items.append({'food': catalogue_item['name'], 'grams': item['grams']})
 
-        macros = calc_food(pairs)
+        try:
+            macros = calc_food(pairs)
+        except (TypeError, ValueError, OverflowError):
+            return _unchanged(plan, 'Calculated meal nutrition is invalid.')
+        if not isinstance(macros, dict):
+            return _unchanged(plan, 'Calculated meal nutrition is invalid.')
+        for key in MACRO_KEYS:
+            raw_macro = macros.get(key)
+            if isinstance(raw_macro, bool):
+                return _unchanged(plan, 'Calculated meal nutrition is invalid.')
+            try:
+                numeric_macro = float(raw_macro)
+            except (TypeError, ValueError, OverflowError):
+                return _unchanged(plan, 'Calculated meal nutrition is invalid.')
+            if not isfinite(numeric_macro) or numeric_macro < 0:
+                return _unchanged(plan, 'Calculated meal nutrition is invalid.')
         meal_name = meal.get('name', '')
         if changed and isinstance(meal_name, str):
             meal_name = meal_name.replace('Whey', 'Pea protein').replace('whey', 'pea protein')
